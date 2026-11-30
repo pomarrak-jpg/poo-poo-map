@@ -4,5 +4,5 @@ DerivedData/
 build/
 *.xcuserstate
 .swiftpm/
-PoopMap/Secrets.swift
+Shared/Secrets.swift
 build-device/

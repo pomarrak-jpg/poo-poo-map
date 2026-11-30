@@ -7,26 +7,73 @@ packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift
     from: 2.0.0
+  GoogleMaps:
+    url: https://github.com/googlemaps/ios-maps-sdk
+    from: 11.0.0
+settings:
+  base:
+    DEVELOPMENT_TEAM: 8QS5329R44
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.2"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   PoopMap:
     type: application
     platform: iOS
     sources:
       - path: PoopMap
+      - path: Shared
         excludes:
           - "*.example"
+    info:
+      path: PoopMap/Info.plist
+      properties:
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.pomarrak.poopmap.refresh
+    entitlements:
+      path: PoopMap/PoopMap.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.pomarrak.poopmap
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pomarrak.poopmap
-        DEVELOPMENT_TEAM: 8QS5329R44
-        CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Poop Map
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.1"
-        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Poop Map pins each poop you lock to where you are, so it shows on your map.
+        INFOPLIST_KEY_NSCameraUsageDescription: Take a photo to share with your friends' Poop Map widget.
+    dependencies:
+      - package: Supabase
+      - package: GoogleMaps
+        product: GoogleMaps
+      - target: PoopWidget
+  PoopWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PoopWidget
+      - path: Shared
+        excludes:
+          - "*.example"
+    info:
+      path: PoopWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Poop Map
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: PoopWidget/PoopWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.pomarrak.poopmap
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pomarrak.poopmap.widget
     dependencies:
       - package: Supabase
