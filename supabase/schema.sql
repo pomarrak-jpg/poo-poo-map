@@ -12,6 +12,10 @@ create table if not exists public.posts (
 );
 
 create index if not exists posts_created_at_idx on public.posts (created_at desc);
+create index if not exists posts_user_id_idx on public.posts (user_id);
+
+-- Newer Supabase projects don't grant API roles table access by default.
+grant select, insert, delete on public.posts to authenticated;
 
 alter table public.posts enable row level security;
 
@@ -23,12 +27,12 @@ create policy "Signed-in users can read posts"
 create policy "Users can create their own posts"
   on public.posts for insert
   to authenticated
-  with check (auth.uid() = user_id);
+  with check ((select auth.uid()) = user_id);
 
 create policy "Users can delete their own posts"
   on public.posts for delete
   to authenticated
-  using (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id);
 
 -- Photo storage -------------------------------------------------------------
 -- Public bucket so the app can show images by URL.
@@ -43,7 +47,7 @@ create policy "Users can upload to their own folder"
   to authenticated
   with check (
     bucket_id = 'photos'
-    and (storage.foldername(name))[1] = auth.uid()::text
+    and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 
 create policy "Users can delete their own photos"
@@ -51,5 +55,5 @@ create policy "Users can delete their own photos"
   to authenticated
   using (
     bucket_id = 'photos'
-    and (storage.foldername(name))[1] = auth.uid()::text
+    and (storage.foldername(name))[1] = (select auth.uid())::text
   );

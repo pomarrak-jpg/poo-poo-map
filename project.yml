@@ -18,6 +18,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pomarrak.poopmap
+        DEVELOPMENT_TEAM: 8QS5329R44
+        CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Poop Map
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

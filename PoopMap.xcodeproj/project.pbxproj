@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		26CB049601F341049F14AE3A /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD8BECBD1E9BEB696BF70B71 /* Secrets.swift */; };
 		46D3F1FF7E219B2C1A1B8F12 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3939F7A6D289C0EC9A52FF1 /* AuthView.swift */; };
 		5322DD089EF16F2EFAAEC400 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 225F33C7EBEE3EF1B7837552 /* Supabase */; };
 		5A74AB8FE9CF75E746886203 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE86CEBB3849142CA8962D1D /* HomeView.swift */; };
@@ -19,6 +20,7 @@
 		656F981E4D531F476A5338AD /* Post.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Post.swift; sourceTree = "<group>"; };
 		8879B75094D1F65D5A052206 /* PoopMapApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoopMapApp.swift; sourceTree = "<group>"; };
 		B6E4FC34CC9F669D25F96D52 /* PoopMap.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PoopMap.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BD8BECBD1E9BEB696BF70B71 /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
 		CE86CEBB3849142CA8962D1D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		E3939F7A6D289C0EC9A52FF1 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
 		F73C3538CE1D8481C20B0A48 /* Supabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Supabase.swift; sourceTree = "<group>"; };
@@ -43,6 +45,7 @@
 				CE86CEBB3849142CA8962D1D /* HomeView.swift */,
 				8879B75094D1F65D5A052206 /* PoopMapApp.swift */,
 				656F981E4D531F476A5338AD /* Post.swift */,
+				BD8BECBD1E9BEB696BF70B71 /* Secrets.swift */,
 				F73C3538CE1D8481C20B0A48 /* Supabase.swift */,
 			);
 			path = PoopMap;
@@ -95,6 +98,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					299FA54F34A6C52A732C5DD7 = {
+						DevelopmentTeam = 8QS5329R44;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 0BA767642D686F4EF9B94592 /* Build configuration list for PBXProject "PoopMap" */;
@@ -128,6 +135,7 @@
 				5A74AB8FE9CF75E746886203 /* HomeView.swift in Sources */,
 				D4C6E2C7A1B080F0E9A50B3E /* PoopMapApp.swift in Sources */,
 				DD6B3C29E19905289434A236 /* Post.swift in Sources */,
+				26CB049601F341049F14AE3A /* Secrets.swift in Sources */,
 				8DC7F2063C7C78E9774BE5D5 /* Supabase.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -259,7 +267,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8QS5329R44;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Poop Map";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -282,7 +292,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8QS5329R44;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Poop Map";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
