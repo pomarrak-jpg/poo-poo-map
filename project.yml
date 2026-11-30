@@ -1,0 +1,30 @@
+name: PoopMap
+options:
+  bundleIdPrefix: com.pomarrak
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: 2.0.0
+targets:
+  PoopMap:
+    type: application
+    platform: iOS
+    sources:
+      - path: PoopMap
+        excludes:
+          - "*.example"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pomarrak.poopmap
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Poop Map
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+    dependencies:
+      - package: Supabase
