@@ -7,6 +7,7 @@ struct FriendsScreen: View {
     @State private var usernameToAdd = ""
     @State private var isSending = false
     @State private var message: String?
+    @State private var notificationMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -74,11 +75,16 @@ struct FriendsScreen: View {
                     }
                     ForEach(model.friends) { friendship in
                         let friendId = friendship.otherUser(me: model.userId)
-                        HStack {
-                            Text("@\(model.username(for: friendId))")
-                            Spacer()
-                            Text("\(model.posts.filter { $0.userId == friendId }.count) 💩")
-                                .foregroundStyle(.secondary)
+                        NavigationLink {
+                            ProfileView(userId: friendId)
+                        } label: {
+                            HStack {
+                                Avatar(profile: model.profile(for: friendId), size: 32)
+                                Text("@\(model.username(for: friendId))")
+                                Spacer()
+                                Text("\(model.posts.filter { $0.userId == friendId }.count) 💩")
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                         .swipeActions {
                             Button("Remove", role: .destructive) {
@@ -106,6 +112,28 @@ struct FriendsScreen: View {
                                 }
                         }
                     }
+                }
+
+                Section {
+                    Button("🔔 Send a test notification") {
+                        Task {
+                            let latest = model.friendPosts.first
+                            let ok = await PoopNotifier.sendTestAlert(
+                                latestFriendPost: latest,
+                                username: latest.map { model.username(for: $0.userId) }
+                            )
+                            notificationMessage = ok
+                                ? "Sending in 5 seconds. Lock your phone or go to the home screen 👀"
+                                : "Notifications are off. Turn them on in Settings → Poop Map → Notifications."
+                        }
+                    }
+                    if let notificationMessage {
+                        Text(notificationMessage).font(.footnote).foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("🔔 Notifications")
+                } footer: {
+                    Text("Friend alerts can take 15–60 minutes. You also get an 8 PM nudge on days you haven't logged a poop.")
                 }
 
                 Section {

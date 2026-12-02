@@ -12,11 +12,17 @@ packages:
     from: 11.0.0
 settings:
   base:
+    # ---- Who builds this app. Change these three for your own Apple team. ----
+    # Test build (Perri):     8QS5329R44 / com.pomarrak.poopmap / group.com.pomarrak.poopmap
+    # TestFlight (Malcolm):   <his team> / com.malcolmmcdonald.poopmap / group.com.malcolmmcdonald.poopmap
     DEVELOPMENT_TEAM: 8QS5329R44
+    APP_BUNDLE_ID: com.pomarrak.poopmap
+    APP_GROUP_ID: group.com.pomarrak.poopmap
+    # --------------------------------------------------------------------------
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.2"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.3"
+    CURRENT_PROJECT_VERSION: "3"
 targets:
   PoopMap:
     type: application
@@ -33,14 +39,15 @@ targets:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
           - com.pomarrak.poopmap.refresh
+        AppGroupID: $(APP_GROUP_ID)
     entitlements:
       path: PoopMap/PoopMap.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.pomarrak.poopmap
+          - $(APP_GROUP_ID)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.pomarrak.poopmap
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Poop Map
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -67,13 +74,14 @@ targets:
         CFBundleDisplayName: Poop Map
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        AppGroupID: $(APP_GROUP_ID)
     entitlements:
       path: PoopWidget/PoopWidget.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.pomarrak.poopmap
+          - $(APP_GROUP_ID)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.pomarrak.poopmap.widget
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widget
     dependencies:
       - package: Supabase

@@ -5,7 +5,8 @@ import CoreImage.CIFilterBuiltins
 /// Ways to hide what's actually in the photo before it's shared.
 enum PhotoStyle: String, CaseIterable, Identifiable {
     case original = "Original"
-    case pixel = "8-bit"
+    case pixel = "Pixel"
+    case blur = "Blur"
     case cartoon = "Cartoon"
 
     var id: String { rawValue }
@@ -14,19 +15,25 @@ enum PhotoStyle: String, CaseIterable, Identifiable {
         switch self {
         case .original: "📷"
         case .pixel: "👾"
+        case .blur: "🌫️"
         case .cartoon: "🎨"
         }
     }
+
+    /// Whether the strength slider applies.
+    var hasStrength: Bool { self == .pixel || self == .blur }
 }
 
 enum PhotoEffects {
     private static let context = CIContext()
 
-    /// Applies a style. The original photo is never uploaded when a style is on.
-    static func apply(_ style: PhotoStyle, to image: UIImage) -> UIImage {
+    /// Applies a style. `strength` goes from 0 (light) to 1 (heavy).
+    /// The original photo is never uploaded when a style is on.
+    static func apply(_ style: PhotoStyle, strength: Double = 0.5, to image: UIImage) -> UIImage {
         guard style != .original, let input = CIImage(image: image) else { return image }
         let extent = input.extent
         let longest = max(extent.width, extent.height)
+        let strength = min(max(strength, 0), 1)
 
         let output: CIImage?
         switch style {
@@ -34,31 +41,43 @@ enum PhotoEffects {
             output = input
 
         case .pixel:
-            // Fewer colors + big chunky blocks: reads as a retro game sprite.
-            let posterize = CIFilter.colorPosterize()
-            posterize.inputImage = input
-            posterize.levels = 5
-
+            // Real colors, just chunky. Light = ~80 blocks across, heavy = ~16.
+            let blocksAcross = 80 - 64 * strength
             let pixellate = CIFilter.pixellate()
-            pixellate.inputImage = posterize.outputImage
-            pixellate.scale = Float(longest / 24)
-            pixellate.center = CGPoint(x: extent.midX, y: extent.midY)
+            pixellate.inputImage = input.clampedToExtent()
+            pixellate.scale = Float(longest / blocksAcross)
+            pixellate.center = CGPoint(x: extent.minX, y: extent.minY)
             output = pixellate.outputImage
 
+        case .blur:
+            // Clamp first so the edges don't fade to transparent.
+            let blur = CIFilter.gaussianBlur()
+            blur.inputImage = input.clampedToExtent()
+            blur.radius = Float(longest * (0.01 + 0.05 * strength))
+            output = blur.outputImage
+
         case .cartoon:
-            // Soft pixel blocks, then comic-book ink and halftone on top.
+            // Smooth out detail, then comic-book ink lines over the real colors.
             let pixellate = CIFilter.pixellate()
-            pixellate.inputImage = input
-            pixellate.scale = Float(longest / 60)
-            pixellate.center = CGPoint(x: extent.midX, y: extent.midY)
+            pixellate.inputImage = input.clampedToExtent()
+            pixellate.scale = Float(longest / 90)
+            pixellate.center = CGPoint(x: extent.minX, y: extent.minY)
 
-            let posterize = CIFilter.colorPosterize()
-            posterize.inputImage = pixellate.outputImage
-            posterize.levels = 4
+            let smooth = CIFilter.gaussianBlur()
+            smooth.inputImage = pixellate.outputImage
+            smooth.radius = Float(longest / 300)
 
-            let comic = CIFilter.comicEffect()
-            comic.inputImage = posterize.outputImage
-            output = comic.outputImage
+            let edges = CIFilter.lineOverlay()
+            edges.inputImage = smooth.outputImage
+
+            let vivid = CIFilter.colorControls()
+            vivid.inputImage = smooth.outputImage
+            vivid.saturation = 1.4
+
+            let combine = CIFilter.sourceOverCompositing()
+            combine.inputImage = edges.outputImage
+            combine.backgroundImage = vivid.outputImage
+            output = combine.outputImage
         }
 
         guard let output,

@@ -86,6 +86,34 @@ enum PoopNotifier {
         }
     }
 
+    // MARK: Testing
+
+    /// Sends a sample friend-poop alert (using a real recent friend poop if there is one)
+    /// after a few seconds, so you can lock your phone and see it arrive.
+    /// Returns false if notifications are turned off.
+    @discardableResult
+    static func sendTestAlert(latestFriendPost: Post?, username: String?) async -> Bool {
+        await requestPermission()
+        let settings = await center.notificationSettings()
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+            return false
+        }
+
+        let content = UNMutableNotificationContent()
+        if let post = latestFriendPost {
+            content.title = "\(username.map { "@\($0)" } ?? "A friend") just pooped \(post.emoji)"
+            content.body = [post.typesLabel, post.placeName].compactMap { $0 }.joined(separator: " · ")
+        } else {
+            content.title = "@bestie just pooped 🪨🐍"
+            content.body = "Hard + Long · San Francisco"
+        }
+        content.subtitle = "🧪 Test alert"
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: "test-\(UUID())", content: content, trigger: trigger))
+        return true
+    }
+
     // MARK: "Haven't pooped" reminders
 
     private static let reminderHour = 20 // 8 PM

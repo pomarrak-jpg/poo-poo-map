@@ -10,10 +10,12 @@ struct MapPin: Identifiable, Equatable {
     let isMine: Bool
     /// When set, the pin shows this photo in a bubble instead of the emoji.
     var photoURL: URL? = nil
+    /// How many poops are stacked at this spot.
+    var count: Int = 1
 
     static func == (lhs: MapPin, rhs: MapPin) -> Bool {
         lhs.id == rhs.id && lhs.emoji == rhs.emoji && lhs.isMine == rhs.isMine
-            && lhs.photoURL == rhs.photoURL
+            && lhs.photoURL == rhs.photoURL && lhs.count == rhs.count
             && lhs.coordinate.latitude == rhs.coordinate.latitude
             && lhs.coordinate.longitude == rhs.coordinate.longitude
     }
@@ -92,18 +94,19 @@ struct GoogleMapView: UIViewRepresentable {
                 marker.title = pin.title
                 marker.userData = pin.id
                 if let url = pin.photoURL {
-                    marker.groundAnchor = CGPoint(x: 0.5, y: 1)
+                    // With a badge the image is wider on the right, so the pointer is left of center.
+                    marker.groundAnchor = CGPoint(x: pin.count > 1 ? 29.0 / 68.0 : 0.5, y: 1)
                     marker.zIndex = 1 // fresh photos sit on top of old emoji pins
                     if let cached = Self.photoCache[url] {
-                        marker.icon = Self.photoBubble(cached, isMine: pin.isMine)
+                        marker.icon = Self.photoBubble(cached, isMine: pin.isMine, count: pin.count)
                     } else {
-                        marker.icon = Self.emojiIcon(pin.emoji, isMine: pin.isMine)
+                        marker.icon = Self.emojiIcon(pin.emoji, isMine: pin.isMine, count: pin.count)
                         loadPhoto(url, for: pin)
                     }
                 } else {
                     marker.groundAnchor = CGPoint(x: 0.5, y: 0.5)
                     marker.zIndex = 0
-                    marker.icon = Self.emojiIcon(pin.emoji, isMine: pin.isMine)
+                    marker.icon = Self.emojiIcon(pin.emoji, isMine: pin.isMine, count: pin.count)
                 }
                 marker.map = mapView
                 markers[pin.id] = marker
@@ -117,8 +120,9 @@ struct GoogleMapView: UIViewRepresentable {
                 Self.photoCache[url] = image
                 // Only swap the icon if the pin still wants this photo.
                 guard let self, let marker = self.markers[pin.id],
-                      self.lastPins.first(where: { $0.id == pin.id })?.photoURL == url else { return }
-                marker.icon = Self.photoBubble(image, isMine: pin.isMine)
+                      let current = self.lastPins.first(where: { $0.id == pin.id }),
+                      current.photoURL == url else { return }
+                marker.icon = Self.photoBubble(image, isMine: current.isMine, count: current.count)
             }
         }
 
@@ -133,22 +137,24 @@ struct GoogleMapView: UIViewRepresentable {
         private static var photoCache: [URL: UIImage] = [:]
 
         /// A rounded photo thumbnail with a little pointer underneath, like a speech bubble.
-        static func photoBubble(_ photo: UIImage, isMine: Bool) -> UIImage {
+        /// With `count` > 1, a red number badge shows how many poops are at this spot.
+        static func photoBubble(_ photo: UIImage, isMine: Bool, count: Int = 1) -> UIImage {
             let side: CGFloat = 58
             let border: CGFloat = 3
             let pointer: CGFloat = 8
-            let size = CGSize(width: side, height: side + pointer)
+            let stack: CGFloat = count > 1 ? 10 : 0   // room for the badge
+            let size = CGSize(width: side + stack, height: side + pointer + stack)
             let color = isMine ? UIColor.systemBrown : UIColor.systemBlue
 
             return UIGraphicsImageRenderer(size: size).image { ctx in
-                let box = CGRect(x: 0, y: 0, width: side, height: side)
+                let box = CGRect(x: 0, y: stack, width: side, height: side)
 
                 // Pointer
                 color.setFill()
                 let tip = UIBezierPath()
-                tip.move(to: CGPoint(x: side / 2 - pointer, y: side - 1))
-                tip.addLine(to: CGPoint(x: side / 2, y: side + pointer))
-                tip.addLine(to: CGPoint(x: side / 2 + pointer, y: side - 1))
+                tip.move(to: CGPoint(x: side / 2 - pointer, y: box.maxY - 1))
+                tip.addLine(to: CGPoint(x: side / 2, y: box.maxY + pointer))
+                tip.addLine(to: CGPoint(x: side / 2 + pointer, y: box.maxY - 1))
                 tip.close()
                 tip.fill()
 
@@ -168,19 +174,44 @@ struct GoogleMapView: UIViewRepresentable {
                     height: drawSize.height
                 ))
                 ctx.cgContext.restoreGState()
+
+                if count > 1 { drawBadge(count, topRightOf: box.offsetBy(dx: stack, dy: -stack)) }
             }
+        }
+
+        /// Red circle with a white number, like an app badge.
+        static func drawBadge(_ count: Int, topRightOf box: CGRect) {
+            let text = (count > 99 ? "99+" : "\(count)") as NSString
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 12, weight: .bold),
+                .foregroundColor: UIColor.white,
+            ]
+            let textSize = text.size(withAttributes: attrs)
+            let diameter = max(20, textSize.width + 10)
+            let badge = CGRect(x: box.maxX - diameter + 4, y: box.minY - 4, width: diameter, height: 20)
+            UIColor.systemRed.setFill()
+            UIBezierPath(roundedRect: badge, cornerRadius: 10).fill()
+            UIColor.white.setStroke()
+            let ring = UIBezierPath(roundedRect: badge, cornerRadius: 10)
+            ring.lineWidth = 1.5
+            ring.stroke()
+            text.draw(at: CGPoint(x: badge.midX - textSize.width / 2, y: badge.midY - textSize.height / 2),
+                      withAttributes: attrs)
         }
 
         /// Draws an emoji in a colored circle: brown for yours, blue for friends'.
         private static var iconCache: [String: UIImage] = [:]
 
-        static func emojiIcon(_ emoji: String, isMine: Bool) -> UIImage {
-            let key = "\(emoji)-\(isMine)"
+        static func emojiIcon(_ emoji: String, isMine: Bool, count: Int = 1) -> UIImage {
+            let key = "\(emoji)-\(isMine)-\(count)"
             if let cached = iconCache[key] { return cached }
 
-            let size = CGSize(width: 44, height: 44)
+            let pad: CGFloat = count > 1 ? 8 : 0  // room for the badge
+            let circleSize = CGSize(width: 44, height: 44)
+            let size = CGSize(width: circleSize.width + pad, height: circleSize.height + pad)
             let image = UIGraphicsImageRenderer(size: size).image { _ in
-                let circle = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2))
+                let circleRect = CGRect(origin: CGPoint(x: 0, y: pad), size: circleSize)
+                let circle = UIBezierPath(ovalIn: circleRect.insetBy(dx: 2, dy: 2))
                 (isMine ? UIColor.systemBrown : UIColor.systemBlue).withAlphaComponent(0.35).setFill()
                 circle.fill()
                 UIColor.white.setStroke()
@@ -191,9 +222,10 @@ struct GoogleMapView: UIViewRepresentable {
                 let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 24)]
                 let textSize = text.size(withAttributes: attrs)
                 text.draw(
-                    at: CGPoint(x: (size.width - textSize.width) / 2, y: (size.height - textSize.height) / 2),
+                    at: CGPoint(x: circleRect.midX - textSize.width / 2, y: circleRect.midY - textSize.height / 2),
                     withAttributes: attrs
                 )
+                if count > 1 { drawBadge(count, topRightOf: circleRect.offsetBy(dx: pad / 2, dy: -pad / 2)) }
             }
             iconCache[key] = image
             return image

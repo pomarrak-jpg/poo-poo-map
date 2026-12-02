@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreLocation
 
 /// Bay Area Google Map with a pin for every poop you (and your friends) locked.
 struct MapScreen: View {
@@ -12,28 +13,38 @@ struct MapScreen: View {
 
     @State private var camera: MapCamera = .bayArea
     @State private var filter: Filter = .all
-    @State private var selected: Post?
+    /// The poops at the pin you tapped (one, or several at the same spot).
+    @State private var selected: PoopGroup?
     @State private var showLog = false
 
+    /// Only the last 24 hours show on the map. Older poops still count in stats and profiles.
     private var visiblePosts: [Post] {
-        switch filter {
+        let source: [Post] = switch filter {
         case .mine: model.myPosts
         case .friends: model.friendPosts
         case .all: model.posts
         }
+        return source.filter(\.isFresh)
+    }
+
+    /// Poops within ~30 m of each other share one pin, newest on top.
+    private var groups: [PoopGroup] {
+        PoopGroup.cluster(visiblePosts.filter { $0.coordinate != nil })
     }
 
     private var pins: [MapPin] {
-        visiblePosts.compactMap { post in
-            guard let coordinate = post.coordinate else { return nil }
+        groups.map { group in
+            let top = group.posts[0]
+            // The newest photo at this spot is on top; the badge says how many more there are.
+            let photo = group.posts.first { $0.imageURL != nil }
             return MapPin(
-                id: post.id,
-                coordinate: coordinate,
-                emoji: post.emoji,
-                title: model.username(for: post.userId),
-                isMine: post.userId == model.userId,
-                // Photo bubble for 24 hours, then back to a regular emoji pin.
-                photoURL: post.isFresh ? post.imageURL : nil
+                id: group.id,
+                coordinate: group.coordinate,
+                emoji: top.emoji,
+                title: group.posts.count > 1 ? "\(group.posts.count) poops" : model.username(for: top.userId),
+                isMine: group.posts.allSatisfy { $0.userId == model.userId },
+                photoURL: photo?.imageURL,
+                count: group.posts.count
             )
         }
     }
@@ -42,7 +53,7 @@ struct MapScreen: View {
         NavigationStack {
             ZStack(alignment: .bottom) {
                 GoogleMapView(pins: pins, camera: camera) { id in
-                    selected = model.posts.first { $0.id == id }
+                    selected = groups.first { $0.id == id }
                 }
                 .ignoresSafeArea(edges: .bottom)
 
@@ -80,8 +91,8 @@ struct MapScreen: View {
                     }
                 }
             }
-            .sheet(item: $selected) { post in
-                PoopDetailSheet(post: post)
+            .sheet(item: $selected) { group in
+                PoopGroupSheet(group: group)
                     .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $showLog) {
@@ -95,15 +106,51 @@ struct MapScreen: View {
     }
 }
 
-/// Details for one poop, shown when you tap a pin.
-struct PoopDetailSheet: View {
-    let post: Post
+/// Poops at one spot on the map.
+struct PoopGroup: Identifiable {
+    let posts: [Post]   // newest first
+    var id: UUID { posts[0].id }
+    var coordinate: CLLocationCoordinate2D { posts[0].coordinate! }
+
+    /// Groups poops that are within `meters` of each other.
+    static func cluster(_ posts: [Post], meters: Double = 30) -> [PoopGroup] {
+        var buckets: [[Post]] = []
+        for post in posts.sorted(by: { $0.createdAt > $1.createdAt }) {
+            guard let c = post.coordinate else { continue }
+            let here = CLLocation(latitude: c.latitude, longitude: c.longitude)
+            if let i = buckets.firstIndex(where: { bucket in
+                let a = bucket[0].coordinate!
+                return CLLocation(latitude: a.latitude, longitude: a.longitude).distance(from: here) < meters
+            }) {
+                buckets[i].append(post)
+            } else {
+                buckets.append([post])
+            }
+        }
+        return buckets.map(PoopGroup.init)
+    }
+}
+
+/// Shown when you tap a pin: the poop, or a swipeable stack if several happened there.
+struct PoopGroupSheet: View {
+    let group: PoopGroup
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        ScrollView {
-            PoopCard(post: post, username: model.username(for: post.userId))
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if group.posts.count > 1 {
+                        Text("\(group.posts.count) poops at this spot 💩")
+                            .font(.headline)
+                    }
+                    ForEach(group.posts.filter { p in model.posts.contains { $0.id == p.id } }) { post in
+                        PoopCard(post: post)
+                    }
+                }
                 .padding()
+            }
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

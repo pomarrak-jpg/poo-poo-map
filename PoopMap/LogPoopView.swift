@@ -1,5 +1,5 @@
 import SwiftUI
-import PhotosUI
+import CoreLocation
 
 /// Log a poop: grab your location, pick a type, add a photo if you want, and lock it.
 struct LogPoopView: View {
@@ -9,16 +9,27 @@ struct LogPoopView: View {
     let onLocked: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var model: AppModel
     @StateObject private var location = LocationManager()
 
-    @State private var poopTypes: Set<PoopType> = [.solid]
+    /// A saved place you picked instead of your GPS spot.
+    @State private var savedPlace: SavedPlace?
+    @State private var showNamePrompt = false
+    @State private var newPlaceName = ""
+    @State private var rating: Rating?
+    @State private var styleStrength = 0.5
+
+    @State private var poopTypes: Set<PoopType> = []
     /// The photo as taken (shrunk and upright). Never uploaded when a style is on.
     @State private var image: UIImage?
     @State private var photoStyle: PhotoStyle = .original
     /// `image` with the style applied: what your friends will see.
     @State private var styledImage: UIImage?
     @State private var caption = ""
-    @State private var pickerItem: PhotosPickerItem?
+    /// Front-camera selfie from the BeReal-style capture.
+    @State private var selfie: UIImage?
+    /// Whether the selfie is shown big in the preview (tap the small one to swap).
+    @State private var previewSwapped = false
     @State private var showCamera = false
     @State private var isLocking = false
     @State private var errorMessage: String?
@@ -26,8 +37,18 @@ struct LogPoopView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("📍 Where") {
+                Section {
                     locationRow
+                    savedPlacesRow
+                } header: {
+                    Text("📍 Where")
+                }
+
+                Section {
+                    RatingSlider(rating: $rating)
+                        .padding(.vertical, 6)
+                } header: {
+                    Text("🏆 Rate it")
                 }
 
                 Section {
@@ -35,11 +56,15 @@ struct LogPoopView: View {
                 } header: {
                     Text("💩 What kind")
                 } footer: {
-                    Text("Pick as many as fit.")
+                    Text("Pick at least one. As many as fit.")
                 }
 
-                Section("📸 Photo for your friends' widget (optional)") {
+                Section {
                     photoSection
+                } header: {
+                    Text("📸 Photo")
+                } footer: {
+                    Text("Selfie first, then the back camera. Style only changes the poop pic.")
                 }
 
                 Section {
@@ -66,11 +91,16 @@ struct LogPoopView: View {
                             Spacer()
                         }
                     }
-                    .disabled(isLocking || poopTypes.isEmpty)
+                    .disabled(isLocking || !missing.isEmpty)
                 } footer: {
-                    Text(location.location == nil
-                         ? "No location yet. You can still lock it, but it won't show on the map."
-                         : "Your friends will see this on their map and widget.")
+                    if !missing.isEmpty {
+                        Text("Still need: " + missing.joined(separator: ", "))
+                            .foregroundStyle(.orange)
+                    } else {
+                        Text(spot == nil
+                             ? "No location yet. You can still lock it, but it won't show on the map."
+                             : "Your friends will see this on their map and widget.")
+                    }
                 }
             }
             .navigationTitle("Log a poop")
@@ -82,28 +112,43 @@ struct LogPoopView: View {
             }
             .interactiveDismissDisabled(isLocking)
             .onAppear { location.requestLocation() }
-            .onChange(of: pickerItem) { _, item in
-                Task { await loadPicked(item) }
-            }
             .fullScreenCover(isPresented: $showCamera) {
-                CameraPicker { setPhoto($0) }
-                    .ignoresSafeArea()
+                DualCameraView { photo in
+                    selfie = photo.front
+                    previewSwapped = false
+                    setPhoto(photo.back)
+                }
             }
             .onChange(of: photoStyle) { restyle() }
+            .onChange(of: styleStrength) { restyle() }
+            .alert("Name this spot", isPresented: $showNamePrompt) {
+                TextField("e.g. Home, Work 3rd floor", text: $newPlaceName)
+                Button("Save") { Task { await saveCurrentSpot() } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Next time, tap it to log here in one go.")
+            }
         }
     }
 
     // MARK: Sections
 
+    /// Where the poop will be pinned: the saved place you picked, or your GPS spot.
+    private var spot: (coordinate: CLLocationCoordinate2D, name: String?)? {
+        if let savedPlace { return (savedPlace.coordinate, savedPlace.name) }
+        if let loc = location.location { return (loc.coordinate, location.placeName) }
+        return nil
+    }
+
     @ViewBuilder
     private var locationRow: some View {
-        if let loc = location.location {
+        if let spot {
             VStack(alignment: .leading, spacing: 8) {
                 GoogleMapView(
-                    pins: [MapPin(id: Self.previewPinID, coordinate: loc.coordinate,
+                    pins: [MapPin(id: Self.previewPinID, coordinate: spot.coordinate,
                                   emoji: pinEmoji, title: "", isMine: true)],
-                    camera: MapCamera(latitude: loc.coordinate.latitude,
-                                      longitude: loc.coordinate.longitude, zoom: 17),
+                    camera: MapCamera(latitude: spot.coordinate.latitude,
+                                      longitude: spot.coordinate.longitude, zoom: 17),
                     showsMyLocation: false,
                     isInteractive: false
                 )
@@ -111,9 +156,19 @@ struct LogPoopView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .allowsHitTesting(false)
 
-                Text(location.placeName ?? "Pinned your spot")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text(savedPlace.map { "⭐️ \($0.name)" } ?? location.placeName ?? "Pinned your spot")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if savedPlace == nil, location.location != nil {
+                        Button("Save spot") {
+                            newPlaceName = ""
+                            showNamePrompt = true
+                        }
+                        .font(.subheadline)
+                    }
+                }
             }
         } else if let message = location.errorMessage {
             VStack(alignment: .leading, spacing: 6) {
@@ -128,6 +183,44 @@ struct LogPoopView: View {
         }
     }
 
+    /// Chips for your saved places. Tap one to log there; tap again to go back to GPS.
+    @ViewBuilder
+    private var savedPlacesRow: some View {
+        if !model.savedPlaces.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    chip("📍 Here", isOn: savedPlace == nil) { savedPlace = nil }
+                    ForEach(model.savedPlaces) { place in
+                        chip("⭐️ \(place.name)", isOn: savedPlace == place) {
+                            savedPlace = savedPlace == place ? nil : place
+                        }
+                        .contextMenu {
+                            Button("Delete spot", systemImage: "trash", role: .destructive) {
+                                Task {
+                                    try? await PlaceService.delete(place)
+                                    if savedPlace == place { savedPlace = nil }
+                                    model.savedPlaces.removeAll { $0 == place }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(isOn ? Color.brown : Color.secondary.opacity(0.15), in: Capsule())
+                .foregroundStyle(isOn ? .white : .primary)
+        }
+        .buttonStyle(.plain)
+    }
+
     /// Selected types in a fixed order, so "Hard + Long" always reads the same way.
     private var orderedTypes: [PoopType] {
         PoopType.allCases.filter(poopTypes.contains)
@@ -137,8 +230,17 @@ struct LogPoopView: View {
         orderedTypes.isEmpty ? "💩" : orderedTypes.prefix(2).map(\.emoji).joined()
     }
 
+    /// Everything required before a poop can be locked.
+    private var missing: [String] {
+        var list: [String] = []
+        if poopTypes.isEmpty { list.append("a type") }
+        if rating == nil { list.append("a tier") }
+        if image == nil || selfie == nil { list.append("a photo") }
+        return list
+    }
+
     private var typePicker: some View {
-        HStack(spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             ForEach(PoopType.allCases) { type in
                 let isOn = poopTypes.contains(type)
                 Button {
@@ -175,26 +277,34 @@ struct LogPoopView: View {
 
     @ViewBuilder
     private var photoSection: some View {
-        if let image {
+        if let image, let selfie {
+            let big = previewSwapped ? selfie : (styledImage ?? image)
+            let small = previewSwapped ? (styledImage ?? image) : selfie
             VStack(spacing: 12) {
-                ZStack(alignment: .topTrailing) {
-                    Image(uiImage: styledImage ?? image)
+                ZStack(alignment: .topLeading) {
+                    Image(uiImage: big)
                         .resizable()
-                        .interpolation(photoStyle == .pixel ? .none : .high)
+                        .interpolation(photoStyle == .pixel && !previewSwapped ? .none : .high)
                         .scaledToFill()
-                        .frame(height: 260)
+                        .frame(height: 300)
                         .frame(maxWidth: .infinity)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .contentShape(RoundedRectangle(cornerRadius: 14))
                     Button {
-                        self.image = nil
-                        styledImage = nil
-                        photoStyle = .original
+                        withAnimation(.spring(response: 0.3)) { previewSwapped.toggle() }
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(.white, .black.opacity(0.6))
+                        Image(uiImage: small)
+                            .resizable()
+                            .interpolation(photoStyle == .pixel && previewSwapped ? .none : .high)
+                            .scaledToFill()
+                            .frame(width: 90, height: 120)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 2))
+                            .contentShape(RoundedRectangle(cornerRadius: 12))
+                            .shadow(radius: 4)
                     }
-                    .padding(8)
+                    .buttonStyle(.plain)
+                    .padding(10)
                 }
 
                 Picker("Style", selection: $photoStyle) {
@@ -204,46 +314,40 @@ struct LogPoopView: View {
                 }
                 .pickerStyle(.segmented)
 
+                if photoStyle.hasStrength {
+                    HStack {
+                        Text("Light").font(.caption).foregroundStyle(.secondary)
+                        Slider(value: $styleStrength, in: 0...1)
+                        Text("Heavy").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+
                 Button {
-                    setPhoto(image.flippedHorizontally())
+                    showCamera = true
                 } label: {
-                    Label("Flip", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                    Label("Retake", systemImage: "arrow.counterclockwise")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
             }
         } else {
-            HStack {
-                if CameraPicker.isAvailable {
-                    Button {
-                        showCamera = true
-                    } label: {
-                        Label("Camera", systemImage: "camera.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
+            Button {
+                showCamera = true
+            } label: {
+                VStack(spacing: 6) {
+                    Image(systemName: "camera.fill").font(.largeTitle)
+                    Text("Take your poop pic").font(.headline)
+                    Text("🤳 selfie, then 💩").font(.caption).foregroundStyle(.secondary)
                 }
-                PhotosPicker(selection: $pickerItem, matching: .images) {
-                    Label("Library", systemImage: "photo.on.rectangle")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 24)
             }
+            .buttonStyle(.bordered)
+            .tint(.brown)
         }
     }
 
     // MARK: Actions
-
-    private func loadPicked(_ item: PhotosPickerItem?) async {
-        guard let item else { return }
-        defer { pickerItem = nil }
-        if let data = try? await item.loadTransferable(type: Data.self),
-           let picked = UIImage(data: data) {
-            setPhoto(picked)
-        } else {
-            errorMessage = "Couldn't load that photo."
-        }
-    }
 
     /// Stores the photo upright and upload-sized, then re-applies the current style.
     private func setPhoto(_ picked: UIImage) {
@@ -253,7 +357,23 @@ struct LogPoopView: View {
 
     private func restyle() {
         guard let image else { styledImage = nil; return }
-        styledImage = PhotoEffects.apply(photoStyle, to: image)
+        styledImage = PhotoEffects.apply(photoStyle, strength: styleStrength, to: image)
+    }
+
+    private func saveCurrentSpot() async {
+        let name = newPlaceName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, let loc = location.location else { return }
+        do {
+            let place = try await PlaceService.save(
+                name: String(name.prefix(40)),
+                latitude: loc.coordinate.latitude,
+                longitude: loc.coordinate.longitude
+            )
+            model.savedPlaces.insert(place, at: 0)
+            savedPlace = place
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func lock() async {
@@ -261,19 +381,23 @@ struct LogPoopView: View {
         errorMessage = nil
         defer { isLocking = false }
 
-        // Only the styled version leaves the phone.
-        let jpeg = (styledImage ?? image)?.jpegData(compressionQuality: 0.7)
+        // Only the styled poop pic leaves the phone, never the original.
+        guard missing.isEmpty,
+              let back = (styledImage ?? image)?.jpegData(compressionQuality: 0.7),
+              let front = selfie?.jpegData(compressionQuality: 0.7) else { return }
         let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
 
         do {
             try await PostService.lockPoop(
                 userId: userId,
                 types: orderedTypes,
-                jpegData: jpeg,
+                rating: rating!,
+                backJPEG: back,
+                frontJPEG: front,
                 caption: trimmed.isEmpty ? nil : trimmed,
-                latitude: location.location?.coordinate.latitude,
-                longitude: location.location?.coordinate.longitude,
-                placeName: location.placeName
+                latitude: spot?.coordinate.latitude,
+                longitude: spot?.coordinate.longitude,
+                placeName: spot?.name
             )
             onLocked()
             dismiss()

@@ -11,6 +11,7 @@
 		0BA2888DF97FB40E883C3C53 /* PoopWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5D07AE6FEDBA494DB465FA84 /* PoopWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1C24E3241DCDB3CBAC351A1B /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135EA3621841B91ECAD7022D /* Models.swift */; };
 		27A03460F9C2E82D8850DDA7 /* PoopNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D714BD6B96DC3040CBF499 /* PoopNotifier.swift */; };
+		29C2CB1B9E2266D95DE22BAC /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26364537CD56496117DB5BCB /* ProfileView.swift */; };
 		2D9673AB1A487BEFACBF8C2D /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D3054B32FF188CA4270F0A /* Secrets.swift */; };
 		333CFEE517E904E0E3DA8AC6 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135EA3621841B91ECAD7022D /* Models.swift */; };
 		46D3F1FF7E219B2C1A1B8F12 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3939F7A6D289C0EC9A52FF1 /* AuthView.swift */; };
@@ -19,6 +20,7 @@
 		80BE12ED436958829018765A /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AFE30C7D0A41BF4CBA4767 /* AppModel.swift */; };
 		82787986F59D840FAE26837A /* LogPoopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 827C8A4E47D24C079F4D89FD /* LogPoopView.swift */; };
 		8D86E1C8D6AE7254732210D9 /* PoopNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D714BD6B96DC3040CBF499 /* PoopNotifier.swift */; };
+		933A330B157587E525D50719 /* RatingSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3CA038C53BE6266F0276B88 /* RatingSlider.swift */; };
 		99ADCF7C687291208A94788F /* PoopWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7312AF608411D491A5CF7B8 /* PoopWidget.swift */; };
 		9F2CD6D89D755036A46016CD /* FriendsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 798D5CC370B55510BAC6C301 /* FriendsScreen.swift */; };
 		ADBFA7EDBB8E32FC7AE9CD8A /* CameraPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82FED695BF3ABDA77E916749 /* CameraPicker.swift */; };
@@ -29,6 +31,7 @@
 		C53AF3F582276808BDE01B98 /* StatsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DBF1192113D23BE653F281A /* StatsScreen.swift */; };
 		D1487C3D55C6F7F53619A077 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = EB4CF29C28696AE62146A6A9 /* Supabase */; };
 		D4C6E2C7A1B080F0E9A50B3E /* PoopMapApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8879B75094D1F65D5A052206 /* PoopMapApp.swift */; };
+		ED6067B9BE74E65E0975610B /* DualCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45CA8F2D485FC73E656EAADB /* DualCamera.swift */; };
 		F3DF0573240124735301FBD3 /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D3054B32FF188CA4270F0A /* Secrets.swift */; };
 		F81298E2DA5F8FC3477DECFA /* UsernameSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F68038A971720C46EC3119 /* UsernameSetupView.swift */; };
 		F99F0DB94623FF41B8D0851C /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48771C01C7120014D2438870 /* Services.swift */; };
@@ -66,10 +69,12 @@
 		0866FB602482EFA09DFC7ADF /* SupabaseShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseShared.swift; sourceTree = "<group>"; };
 		135EA3621841B91ECAD7022D /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		19479E4B4512529CE475A380 /* PhotoEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoEffects.swift; sourceTree = "<group>"; };
+		26364537CD56496117DB5BCB /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		28171974CF97C050472A00F8 /* PoopMap.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PoopMap.entitlements; sourceTree = "<group>"; };
 		2A38500BA034B113A3B3C73A /* GoogleMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleMapView.swift; sourceTree = "<group>"; };
 		3CD5F9F07B00360C1ADCBD4D /* PoopWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PoopWidget.entitlements; sourceTree = "<group>"; };
 		45AFE30C7D0A41BF4CBA4767 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		45CA8F2D485FC73E656EAADB /* DualCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DualCamera.swift; sourceTree = "<group>"; };
 		48771C01C7120014D2438870 /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		57D714BD6B96DC3040CBF499 /* PoopNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoopNotifier.swift; sourceTree = "<group>"; };
 		5D07AE6FEDBA494DB465FA84 /* PoopWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PoopWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -86,6 +91,7 @@
 		D7312AF608411D491A5CF7B8 /* PoopWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoopWidget.swift; sourceTree = "<group>"; };
 		D84C7F13A8B08B7BFBF5A59A /* MapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapScreen.swift; sourceTree = "<group>"; };
 		E3939F7A6D289C0EC9A52FF1 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
+		E3CA038C53BE6266F0276B88 /* RatingSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingSlider.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +131,7 @@
 				45AFE30C7D0A41BF4CBA4767 /* AppModel.swift */,
 				E3939F7A6D289C0EC9A52FF1 /* AuthView.swift */,
 				82FED695BF3ABDA77E916749 /* CameraPicker.swift */,
+				45CA8F2D485FC73E656EAADB /* DualCamera.swift */,
 				A3D4D52D372B56C78D7B3920 /* FeedScreen.swift */,
 				798D5CC370B55510BAC6C301 /* FriendsScreen.swift */,
 				2A38500BA034B113A3B3C73A /* GoogleMapView.swift */,
@@ -135,6 +142,8 @@
 				19479E4B4512529CE475A380 /* PhotoEffects.swift */,
 				28171974CF97C050472A00F8 /* PoopMap.entitlements */,
 				8879B75094D1F65D5A052206 /* PoopMapApp.swift */,
+				26364537CD56496117DB5BCB /* ProfileView.swift */,
+				E3CA038C53BE6266F0276B88 /* RatingSlider.swift */,
 				48771C01C7120014D2438870 /* Services.swift */,
 				6DBF1192113D23BE653F281A /* StatsScreen.swift */,
 				C4F68038A971720C46EC3119 /* UsernameSetupView.swift */,
@@ -279,6 +288,7 @@
 				80BE12ED436958829018765A /* AppModel.swift in Sources */,
 				46D3F1FF7E219B2C1A1B8F12 /* AuthView.swift in Sources */,
 				ADBFA7EDBB8E32FC7AE9CD8A /* CameraPicker.swift in Sources */,
+				ED6067B9BE74E65E0975610B /* DualCamera.swift in Sources */,
 				FE466F8C52852750F43E7F85 /* FeedScreen.swift in Sources */,
 				9F2CD6D89D755036A46016CD /* FriendsScreen.swift in Sources */,
 				527E384CB75EA9ECDB5B7CC8 /* GoogleMapView.swift in Sources */,
@@ -289,6 +299,8 @@
 				B67A7AA19E31F8775EDC23D2 /* PhotoEffects.swift in Sources */,
 				D4C6E2C7A1B080F0E9A50B3E /* PoopMapApp.swift in Sources */,
 				8D86E1C8D6AE7254732210D9 /* PoopNotifier.swift in Sources */,
+				29C2CB1B9E2266D95DE22BAC /* ProfileView.swift in Sources */,
+				933A330B157587E525D50719 /* RatingSlider.swift in Sources */,
 				F3DF0573240124735301FBD3 /* Secrets.swift in Sources */,
 				F99F0DB94623FF41B8D0851C /* Services.swift in Sources */,
 				C53AF3F582276808BDE01B98 /* StatsScreen.swift in Sources */,
@@ -312,6 +324,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_BUNDLE_ID = com.pomarrak.poopmap;
+				APP_GROUP_ID = group.com.pomarrak.poopmap;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -343,7 +357,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8QS5329R44;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -363,7 +377,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.3;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -379,6 +393,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_BUNDLE_ID = com.pomarrak.poopmap;
+				APP_GROUP_ID = group.com.pomarrak.poopmap;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -410,7 +426,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8QS5329R44;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -424,7 +440,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.3;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -453,7 +469,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.pomarrak.poopmap;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -469,7 +485,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.pomarrak.poopmap.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -485,7 +501,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.pomarrak.poopmap.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).widget";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -509,7 +525,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.pomarrak.poopmap;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

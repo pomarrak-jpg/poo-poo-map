@@ -13,6 +13,9 @@ final class AppModel: ObservableObject {
     @Published var posts: [Post] = []
     @Published var profiles: [UUID: Profile] = [:]
     @Published var friendships: [Friendship] = []
+    @Published var reactions: [UUID: [Reaction]] = [:]
+    @Published var commentCounts: [UUID: Int] = [:]
+    @Published var savedPlaces: [SavedPlace] = []
 
     @Published var isLoading = false
     @Published var errorMessage: String?
@@ -30,6 +33,10 @@ final class AppModel: ObservableObject {
     }
     var outgoingRequests: [Friendship] {
         friendships.filter { $0.status == "pending" && $0.requesterId == userId }
+    }
+
+    func profile(for id: UUID) -> Profile? {
+        id == userId ? myProfile : profiles[id]
     }
 
     func username(for id: UUID) -> String {
@@ -77,5 +84,63 @@ final class AppModel: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+        await loadSocial()
+    }
+
+    /// Reactions, comment counts, and saved places. Kept separate so the feed still
+    /// loads if these tables aren't set up yet.
+    func loadSocial() async {
+        let ids = posts.map(\.id)
+        if let list = try? await SocialService.fetchReactions(postIds: ids) {
+            reactions = Dictionary(grouping: list, by: \.postId)
+        }
+        if let counts = try? await SocialService.fetchCommentCounts(postIds: ids) {
+            commentCounts = counts
+        }
+        if let places = try? await PlaceService.fetchMine() {
+            savedPlaces = places
+        }
+    }
+
+    // MARK: Actions
+
+    func delete(_ post: Post) async {
+        do {
+            try await PostService.delete(post)
+            posts.removeAll { $0.id == post.id }
+            WidgetCenter.shared.reloadAllTimelines()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func hasReacted(_ emoji: String, on post: Post) -> Bool {
+        reactions[post.id, default: []].contains { $0.userId == userId && $0.emoji == emoji }
+    }
+
+    /// Flips your reaction right away, then saves it (and undoes it if saving fails).
+    func toggleReaction(_ emoji: String, on post: Post) async {
+        let isOn = hasReacted(emoji, on: post)
+        let mine = Reaction(postId: post.id, userId: userId, emoji: emoji)
+        if isOn {
+            reactions[post.id]?.removeAll { $0 == mine }
+        } else {
+            reactions[post.id, default: []].append(mine)
+        }
+        do {
+            try await SocialService.toggleReaction(emoji, on: post.id, by: userId, isOn: isOn)
+        } catch {
+            if isOn {
+                reactions[post.id, default: []].append(mine)
+            } else {
+                reactions[post.id]?.removeAll { $0 == mine }
+            }
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func updateMyProfile(_ profile: Profile) {
+        myProfile = profile
+        profiles[profile.id] = profile
     }
 }

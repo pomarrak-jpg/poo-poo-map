@@ -56,8 +56,14 @@ struct RootView: View {
             }
         }
         .task {
-            for await (_, session) in supabase.auth.authStateChanges {
-                self.session = session
+            // The saved login comes first, so you only see the login screen
+            // after logging out (or if the login was revoked).
+            for await (event, session) in supabase.auth.authStateChanges {
+                if event == .signedOut || session == nil {
+                    self.session = nil
+                } else if self.session?.user.id != session?.user.id {
+                    self.session = session
+                }
                 self.isLoading = false
                 WidgetCenter.shared.reloadAllTimelines()
             }
@@ -91,18 +97,33 @@ struct SignedInView: View {
 }
 
 struct MainTabView: View {
+    @EnvironmentObject private var model: AppModel
+
     var body: some View {
         TabView {
             MapScreen()
                 .tabItem { Label("Map", systemImage: "map.fill") }
             FeedScreen()
                 .tabItem { Label("Feed", systemImage: "photo.stack.fill") }
-            StatsScreen()
-                .tabItem { Label("Stats", systemImage: "chart.bar.fill") }
+            NavigationStack { ProfileView(userId: model.userId) }
+                .tabItem { Label("Me", systemImage: "person.crop.circle.fill") }
             FriendsScreen()
                 .tabItem { Label("Friends", systemImage: "person.2.fill") }
         }
         .tint(.brown)
         .task { await PoopNotifier.requestPermission() }
+        // Shows failures from anywhere in the app (e.g. a reaction that didn't save)
+        // instead of quietly undoing the tap.
+        .alert(
+            "Something went wrong",
+            isPresented: Binding(
+                get: { model.errorMessage != nil },
+                set: { if !$0 { model.errorMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
     }
 }
