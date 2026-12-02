@@ -196,6 +196,21 @@ enum ProfileService {
     }
 
     /// Uploads a new profile pic into your folder and points your profile at it.
+    /// Goes back to the cartoon headshot: clears your photo and deletes the old file.
+    static func clearAvatar(for id: UUID, oldPath: String?) async throws {
+        struct Update: Encodable {
+            enum CodingKeys: String, CodingKey { case avatarPath = "avatar_path" }
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                try c.encodeNil(forKey: .avatarPath)   // send an explicit null
+            }
+        }
+        try await supabase.from("profiles").update(Update()).eq("id", value: id).execute()
+        if let oldPath {
+            _ = try? await supabase.storage.from(photosBucket).remove(paths: [oldPath])
+        }
+    }
+
     static func uploadAvatar(_ jpeg: Data, for id: UUID) async throws -> String {
         let path = "\(id.uuidString.lowercased())/avatar-\(UUID().uuidString.lowercased()).jpg"
         try await supabase.storage

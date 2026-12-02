@@ -25,7 +25,7 @@ struct PoopMapApp: App {
         .backgroundTask(.appRefresh(backgroundRefreshID)) {
             // Queue the next check first, then look for new friend poops.
             await scheduleBackgroundRefresh()
-            await PoopNotifier.checkForFriendPoops()
+            await PoopNotifier.checkAll()
             await MainActor.run { WidgetCenter.shared.reloadAllTimelines() }
         }
     }

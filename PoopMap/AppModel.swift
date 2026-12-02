@@ -80,6 +80,7 @@ final class AppModel: ObservableObject {
 
             // You can see these now, so no alerts for them later.
             PoopNotifier.markSeen(newPosts, myId: userId)
+            PoopNotifier.markActivitySeen()
             PoopNotifier.scheduleNoPoopReminders(lastPoopAt: myPosts.first?.createdAt)
         } catch {
             errorMessage = error.localizedDescription

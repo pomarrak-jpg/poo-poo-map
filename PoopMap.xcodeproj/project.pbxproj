@@ -29,6 +29,7 @@
 		BD0E4BA00FE820B6B53FDCFB /* LocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03207AB987292A6FE4F801EF /* LocationManager.swift */; };
 		C08D9A160FDD9FFF84F80129 /* MapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D84C7F13A8B08B7BFBF5A59A /* MapScreen.swift */; };
 		C53AF3F582276808BDE01B98 /* StatsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DBF1192113D23BE653F281A /* StatsScreen.swift */; };
+		D0EBE280B0EDEB7A6A1C51EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 92DD3D591FF181D1B693AF76 /* Assets.xcassets */; };
 		D1487C3D55C6F7F53619A077 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = EB4CF29C28696AE62146A6A9 /* Supabase */; };
 		D4C6E2C7A1B080F0E9A50B3E /* PoopMapApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8879B75094D1F65D5A052206 /* PoopMapApp.swift */; };
 		ED6067B9BE74E65E0975610B /* DualCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45CA8F2D485FC73E656EAADB /* DualCamera.swift */; };
@@ -83,6 +84,7 @@
 		827C8A4E47D24C079F4D89FD /* LogPoopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogPoopView.swift; sourceTree = "<group>"; };
 		82FED695BF3ABDA77E916749 /* CameraPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicker.swift; sourceTree = "<group>"; };
 		8879B75094D1F65D5A052206 /* PoopMapApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoopMapApp.swift; sourceTree = "<group>"; };
+		92DD3D591FF181D1B693AF76 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A3D4D52D372B56C78D7B3920 /* FeedScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedScreen.swift; sourceTree = "<group>"; };
 		B6E4FC34CC9F669D25F96D52 /* PoopMap.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PoopMap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B746F6C25E538650FC4F5210 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -129,6 +131,7 @@
 			isa = PBXGroup;
 			children = (
 				45AFE30C7D0A41BF4CBA4767 /* AppModel.swift */,
+				92DD3D591FF181D1B693AF76 /* Assets.xcassets */,
 				E3939F7A6D289C0EC9A52FF1 /* AuthView.swift */,
 				82FED695BF3ABDA77E916749 /* CameraPicker.swift */,
 				45CA8F2D485FC73E656EAADB /* DualCamera.swift */,
@@ -189,6 +192,7 @@
 			buildConfigurationList = F5E88C17911C003DB6CFC0D3 /* Build configuration list for PBXNativeTarget "PoopMap" */;
 			buildPhases = (
 				6F927DE72CE562C01FC49A72 /* Sources */,
+				727CD01FBCAD5A820E7BFC49 /* Resources */,
 				6D9F95F6966CD8DB35B88C36 /* Frameworks */,
 				BD1586669118C796D276BCCB /* Embed Foundation Extensions */,
 			);
@@ -267,6 +271,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		727CD01FBCAD5A820E7BFC49 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D0EBE280B0EDEB7A6A1C51EF /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		56E9E82D3806285290E191DC /* Sources */ = {

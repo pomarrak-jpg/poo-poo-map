@@ -34,8 +34,8 @@ struct PoopProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PoopEntry>) -> Void) {
         Task {
-            // The widget refreshes even when the app is closed, so it also sends friend-poop alerts.
-            await PoopNotifier.checkForFriendPoops()
+            // The widget refreshes even when the app is closed, so it also sends friend-poop, reaction, and comment alerts.
+            await PoopNotifier.checkAll()
             let entry = await loadEntry()
             // iOS decides the exact timing; this asks for a refresh about every 15 minutes.
             let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!

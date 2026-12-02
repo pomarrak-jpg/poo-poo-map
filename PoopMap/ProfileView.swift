@@ -12,6 +12,9 @@ struct ProfileView: View {
     @State private var tab: Tab = .stats
     @State private var showEdit = false
     @State private var selectedPost: Post?
+    @State private var avatarItem: PhotosPickerItem?
+    @State private var showAvatarPicker = false
+    @State private var isUploadingAvatar = false
 
     enum Tab: String, CaseIterable, Identifiable {
         case stats = "📊 Stats", gallery = "🖼️ Gallery", calendar = "📅 Calendar"
@@ -62,11 +65,47 @@ struct ProfileView: View {
         .refreshable { await load() }
         .task { await load() }
         .onChange(of: model.myProfile) { if isMe { profile = model.myProfile } }
+        .photosPicker(isPresented: $showAvatarPicker, selection: $avatarItem, matching: .images)
+        .onChange(of: avatarItem) { _, item in
+            guard let item else { return }
+            Task { await uploadAvatar(item) }
+        }
     }
 
     private var header: some View {
         VStack(spacing: 10) {
-            Avatar(profile: profile, size: 96)
+            if isMe {
+                // Tap your own picture to pick a photo, or go back to the cartoon.
+                Menu {
+                    Button("Choose a photo", systemImage: "photo") { showAvatarPicker = true }
+                    if profile?.avatarPath != nil {
+                        Button("Use my cartoon instead", systemImage: "face.smiling") {
+                            Task { await useCartoon() }
+                        }
+                    }
+                } label: {
+                    Avatar(profile: profile, size: 96)
+                        .overlay {
+                            if isUploadingAvatar {
+                                Circle().fill(.black.opacity(0.4))
+                                ProgressView().tint(.white)
+                            }
+                        }
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "camera.circle.fill")
+                                .font(.title)
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, .brown)
+                        }
+                }
+                .buttonStyle(.plain)
+                .disabled(isUploadingAvatar)
+                if profile?.avatarPath == nil {
+                    Text("Tap to add a profile pic").font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Avatar(profile: profile, size: 96)
+            }
             Text("@\(profile?.username ?? "…")")
                 .font(.title2.bold())
             if let bio = profile?.bio, !bio.isEmpty {
@@ -89,6 +128,37 @@ struct ProfileView: View {
         VStack(spacing: 2) {
             Text(value).font(.headline)
             Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func useCartoon() async {
+        guard var mine = model.myProfile else { return }
+        isUploadingAvatar = true
+        defer { isUploadingAvatar = false }
+        do {
+            try await ProfileService.clearAvatar(for: mine.id, oldPath: mine.avatarPath)
+            mine.avatarPath = nil
+            model.updateMyProfile(mine)
+            profile = mine
+        } catch {
+            model.errorMessage = error.localizedDescription
+        }
+    }
+
+    private func uploadAvatar(_ item: PhotosPickerItem) async {
+        defer { avatarItem = nil }
+        guard var mine = model.myProfile,
+              let data = try? await item.loadTransferable(type: Data.self),
+              let image = UIImage(data: data),
+              let jpeg = image.resizedForUpload(maxDimension: 600).jpegData(compressionQuality: 0.8) else { return }
+        isUploadingAvatar = true
+        defer { isUploadingAvatar = false }
+        do {
+            mine.avatarPath = try await ProfileService.uploadAvatar(jpeg, for: mine.id)
+            model.updateMyProfile(mine)
+            profile = mine
+        } catch {
+            model.errorMessage = error.localizedDescription
         }
     }
 
@@ -268,6 +338,8 @@ struct EditProfileView: View {
     @State private var bio = ""
     @State private var pickerItem: PhotosPickerItem?
     @State private var newAvatar: UIImage?
+    /// Go back to the cartoon headshot when saving.
+    @State private var useCartoon = false
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -284,10 +356,19 @@ struct EditProfileView: View {
                                     .frame(width: 96, height: 96)
                                     .clipShape(Circle())
                                     .contentShape(Circle())
+                            } else if useCartoon, let me = model.myProfile {
+                                Avatar(profile: Profile(id: me.id, username: me.username), size: 96)
                             } else {
                                 Avatar(profile: model.myProfile, size: 96)
                             }
                             PhotosPicker("Change photo", selection: $pickerItem, matching: .images)
+                            if newAvatar != nil || (model.myProfile?.avatarPath != nil && !useCartoon) {
+                                Button("Use my cartoon instead") {
+                                    newAvatar = nil
+                                    useCartoon = true
+                                }
+                                .font(.subheadline)
+                            }
                         }
                         Spacer()
                     }
@@ -320,6 +401,7 @@ struct EditProfileView: View {
                     if let data = try? await item?.loadTransferable(type: Data.self),
                        let image = UIImage(data: data) {
                         newAvatar = image
+                        useCartoon = false
                     }
                 }
             }
@@ -337,6 +419,9 @@ struct EditProfileView: View {
 
             if let newAvatar, let jpeg = newAvatar.resizedForUpload(maxDimension: 600).jpegData(compressionQuality: 0.8) {
                 profile.avatarPath = try await ProfileService.uploadAvatar(jpeg, for: profile.id)
+            } else if useCartoon, profile.avatarPath != nil {
+                try await ProfileService.clearAvatar(for: profile.id, oldPath: profile.avatarPath)
+                profile.avatarPath = nil
             }
             model.updateMyProfile(profile)
             dismiss()

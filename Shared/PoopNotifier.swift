@@ -86,6 +86,107 @@ enum PoopNotifier {
         }
     }
 
+    // MARK: Reactions and comments on your poops
+
+    private static let lastActivityKey = "lastNotifiedActivityAt"
+
+    /// Friend poops plus reactions/comments on yours. What background refresh and the widget run.
+    static func checkAll() async {
+        await checkForFriendPoops()
+        await checkForActivityOnMyPosts()
+    }
+
+    /// You're in the app, so reactions and comments up to now don't need an alert later.
+    static func markActivitySeen() {
+        shared.set(Date.now, forKey: lastActivityKey)
+    }
+
+    /// Notifies about new reactions and comments that other people left on your poops.
+    static func checkForActivityOnMyPosts() async {
+        guard let session = try? await supabase.auth.session else { return }
+        let me = session.user.id
+
+        // First time ever: start from now instead of alerting about old activity.
+        guard let since = shared.object(forKey: lastActivityKey) as? Date else {
+            markActivitySeen()
+            return
+        }
+        let sinceText = since.ISO8601Format(.iso8601.year().month().day().time(includingFractionalSeconds: true))
+
+        struct PostRow: Decodable { let id: UUID }
+        struct CommentRow: Decodable {
+            let postId: UUID, userId: UUID, body: String, createdAt: Date
+            enum CodingKeys: String, CodingKey {
+                case body
+                case postId = "post_id", userId = "user_id", createdAt = "created_at"
+            }
+        }
+        struct ReactionRow: Decodable {
+            let postId: UUID, userId: UUID, emoji: String, createdAt: Date
+            enum CodingKeys: String, CodingKey {
+                case emoji
+                case postId = "post_id", userId = "user_id", createdAt = "created_at"
+            }
+        }
+
+        do {
+            let mine: [PostRow] = try await supabase
+                .from("posts").select("id")
+                .eq("user_id", value: me)
+                .order("created_at", ascending: false)
+                .limit(50)
+                .execute().value
+            let postIds = mine.map(\.id.uuidString)
+            guard !postIds.isEmpty else { return }
+
+            async let commentsTask: [CommentRow] = supabase
+                .from("comments").select("post_id, user_id, body, created_at")
+                .in("post_id", values: postIds)
+                .neq("user_id", value: me)
+                .gt("created_at", value: sinceText)
+                .order("created_at", ascending: true)
+                .execute().value
+            async let reactionsTask: [ReactionRow] = supabase
+                .from("reactions").select("post_id, user_id, emoji, created_at")
+                .in("post_id", values: postIds)
+                .neq("user_id", value: me)
+                .gt("created_at", value: sinceText)
+                .order("created_at", ascending: true)
+                .execute().value
+            let (comments, reactions) = try await (commentsTask, reactionsTask)
+
+            let newest = (comments.map(\.createdAt) + reactions.map(\.createdAt)).max()
+            guard let newest else { return }
+            shared.set(newest, forKey: lastActivityKey)
+
+            let people = Array(Set(comments.map(\.userId) + reactions.map(\.userId))).map(\.uuidString)
+            let profiles: [Profile] = try await supabase
+                .from("profiles").select().in("id", values: people).execute().value
+            let names = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, "@\($0.username)") })
+
+            var alerts: [(id: String, title: String, body: String)] = []
+            for r in reactions {
+                alerts.append(("reaction-\(r.postId)-\(r.userId)-\(r.emoji)",
+                               "\(names[r.userId] ?? "A friend") reacted \(r.emoji)",
+                               "to your poop"))
+            }
+            for c in comments {
+                alerts.append(("comment-\(c.postId)-\(c.userId)-\(c.createdAt.timeIntervalSince1970)",
+                               "\(names[c.userId] ?? "A friend") commented 💬",
+                               c.body))
+            }
+            for alert in alerts.suffix(6) {
+                let content = UNMutableNotificationContent()
+                content.title = alert.title
+                content.body = alert.body
+                content.sound = .default
+                try? await center.add(UNNotificationRequest(identifier: alert.id, content: content, trigger: nil))
+            }
+        } catch {
+            // Offline, signed out, or tables missing; try again next refresh.
+        }
+    }
+
     // MARK: Testing
 
     /// Sends a sample friend-poop alert (using a real recent friend poop if there is one)

@@ -22,7 +22,7 @@ enum PoopType: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .mushy: "Wet/Mushy"
+        case .mushy: "Mushy"
         default: rawValue.capitalized
         }
     }

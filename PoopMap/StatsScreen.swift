@@ -118,11 +118,17 @@ private struct BarRow: View {
 
     var body: some View {
         HStack {
-            Text(label).frame(width: 80, alignment: .leading)
+            Text(label)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(width: 104, alignment: .leading)
             GeometryReader { geo in
-                Capsule()
-                    .fill(color.opacity(0.8))
-                    .frame(width: max(4, geo.size.width * CGFloat(count) / CGFloat(total)))
+                // No bar at all for zero, so empty rows stay empty.
+                if count > 0 {
+                    Capsule()
+                        .fill(color.opacity(0.8))
+                        .frame(width: max(10, geo.size.width * CGFloat(count) / CGFloat(total)))
+                }
             }
             .frame(height: 10)
             Text("\(count)")

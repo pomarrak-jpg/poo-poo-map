@@ -67,12 +67,30 @@ struct Avatar: View {
         .contentShape(Circle())
     }
 
+    /// Pixel-art headshot from the logo until someone picks their own photo.
     private var placeholder: some View {
-        ZStack {
-            Circle().fill(Color.brown.opacity(0.3))
-            Text(profile?.username.prefix(1).uppercased() ?? "💩")
-                .font(.system(size: size * 0.45, weight: .bold, design: .rounded))
-                .foregroundStyle(.brown)
+        Group {
+            if let id = profile?.id {
+                Image(Self.defaultAvatar(for: id))
+                    .resizable()
+                    .interpolation(.none)   // keep the pixels crisp
+                    .scaledToFill()
+            } else {
+                Circle().fill(Color.brown.opacity(0.3))
+            }
+        }
+    }
+
+    // Malcolm is the guy from the logo, Perri is the girl.
+    private static let malcolmID = UUID(uuidString: "65224709-6266-44f3-9f54-9dd861d8b8ab")!
+    private static let perriID = UUID(uuidString: "11728bbe-25eb-4037-bcec-337c2d7ccd9a")!
+
+    /// Anyone else gets one of the two, picked from their user ID so it never changes.
+    static func defaultAvatar(for id: UUID) -> String {
+        switch id {
+        case malcolmID: return "AvatarGuy"
+        case perriID: return "AvatarGirl"
+        default: return id.uuid.15 % 2 == 0 ? "AvatarGuy" : "AvatarGirl"
         }
     }
 }
