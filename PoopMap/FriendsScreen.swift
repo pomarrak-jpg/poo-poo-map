@@ -138,7 +138,10 @@ struct FriendsScreen: View {
 
                 Section {
                     Button("Log out", role: .destructive) {
-                        Task { try? await supabase.auth.signOut() }
+                        Task {
+                            await PushRegistration.unregister()
+                            try? await supabase.auth.signOut()
+                        }
                     }
                 }
             }

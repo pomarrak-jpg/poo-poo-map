@@ -92,6 +92,8 @@ enum PoopNotifier {
 
     /// Friend poops plus reactions/comments on yours. What background refresh and the widget run.
     static func checkAll() async {
+        // With instant push set up, the server sends these; don't double up.
+        guard shared.string(forKey: "apnsDeviceToken") == nil else { return }
         await checkForFriendPoops()
         await checkForActivityOnMyPosts()
     }
@@ -222,18 +224,24 @@ enum PoopNotifier {
 
     /// Schedules an 8 PM nudge for each of the next few days you haven't logged a poop.
     /// Call again whenever you log one, so today's nudge gets cancelled.
-    static func scheduleNoPoopReminders(lastPoopAt: Date?) {
+    static func scheduleNoPoopReminders(lastPoopAt: Date?, friendNames: [String] = []) {
         let ids = (0..<reminderDays).map { "no-poop-\($0)" }
         center.removePendingNotificationRequests(withIdentifiers: ids)
 
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
-        let messages = [
+        // A different random nudge each day.
+        var messages = [
+            "You haven't pooped today 💩",
+            "How's your bowel? 🤔",
+            "Stinky stinky 🦨",
             "No 💩 logged today. Everything moving okay down there?",
-            "Still no 💩 today. Drink some water, eat some fiber 🥦",
-            "Your gut misses you 💩 Log one when it happens!",
-            "Day without a 💩? Your friends are out-pooping you 👀",
+            "Drink some water, eat some fiber 🥦 Then log that poop.",
         ]
+        for name in friendNames {
+            messages.append("\(name) wants to see your poo 👀")
+        }
+        messages.shuffle()
 
         for offset in 0..<reminderDays {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),

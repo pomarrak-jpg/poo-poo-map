@@ -9,6 +9,7 @@ let backgroundRefreshID = "com.pomarrak.poopmap.refresh"
 
 @main
 struct PoopMapApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -111,7 +112,11 @@ struct MainTabView: View {
                 .tabItem { Label("Friends", systemImage: "person.2.fill") }
         }
         .tint(.brown)
-        .task { await PoopNotifier.requestPermission() }
+        .task {
+            await PoopNotifier.requestPermission()
+            PushRegistration.register()
+            await PushRegistration.upload()
+        }
         // Shows failures from anywhere in the app (e.g. a reaction that didn't save)
         // instead of quietly undoing the tap.
         .alert(

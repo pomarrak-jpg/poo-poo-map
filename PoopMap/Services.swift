@@ -353,9 +353,11 @@ enum PlaceService {
 private struct NewComment: Encodable {
     let postId: UUID
     let body: String
+    let replyToCommentId: UUID?
     enum CodingKeys: String, CodingKey {
         case body
         case postId = "post_id"
+        case replyToCommentId = "reply_to_comment_id"
     }
 }
 
@@ -405,8 +407,12 @@ enum SocialService {
             .value
     }
 
-    static func addComment(_ body: String, to postId: UUID) async throws {
-        try await supabase.from("comments").insert(NewComment(postId: postId, body: body)).execute()
+    /// Adds a comment, or a reply when `replyTo` is set.
+    static func addComment(_ body: String, to postId: UUID, replyTo: Comment? = nil) async throws {
+        try await supabase
+            .from("comments")
+            .insert(NewComment(postId: postId, body: body, replyToCommentId: replyTo?.id))
+            .execute()
     }
 
     static func deleteComment(_ comment: Comment) async throws {

@@ -39,6 +39,11 @@ final class AppModel: ObservableObject {
         id == userId ? myProfile : profiles[id]
     }
 
+    /// The real @username, even for yourself (username(for:) says "You").
+    func handle(for id: UUID) -> String {
+        profile(for: id)?.username ?? "someone"
+    }
+
     func username(for id: UUID) -> String {
         if id == userId { return "You" }
         return profiles[id]?.username ?? "someone"
@@ -81,7 +86,11 @@ final class AppModel: ObservableObject {
             // You can see these now, so no alerts for them later.
             PoopNotifier.markSeen(newPosts, myId: userId)
             PoopNotifier.markActivitySeen()
-            PoopNotifier.scheduleNoPoopReminders(lastPoopAt: myPosts.first?.createdAt)
+            Task { await PushRegistration.markAllSeen(userId: userId) }
+            PoopNotifier.scheduleNoPoopReminders(
+                lastPoopAt: myPosts.first?.createdAt,
+                friendNames: friends.map { handle(for: $0.otherUser(me: userId)) }
+            )
         } catch {
             errorMessage = error.localizedDescription
         }

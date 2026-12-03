@@ -240,6 +240,9 @@ struct CommentsView: View {
     @EnvironmentObject private var model: AppModel
     @State private var comments: [Comment] = []
     @State private var draft = ""
+    /// The comment you're replying to, if any.
+    @State private var replyingTo: Comment?
+    @FocusState private var inputFocused: Bool
     @State private var isSending = false
     @State private var errorMessage: String?
 
@@ -257,25 +260,10 @@ struct CommentsView: View {
                         Text("No comments yet. Say something nice (or gross).")
                             .foregroundStyle(.secondary)
                     }
-                    ForEach(comments) { comment in
-                        HStack(alignment: .top, spacing: 10) {
-                            Avatar(profile: model.profile(for: comment.userId), size: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack {
-                                    Text(model.username(for: comment.userId)).font(.subheadline.bold())
-                                    Text(comment.createdAt.formatted(.relative(presentation: .named)))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Text(comment.body)
-                            }
-                        }
-                        .swipeActions {
-                            if comment.userId == model.userId || post.userId == model.userId {
-                                Button("Delete", role: .destructive) {
-                                    Task { await delete(comment) }
-                                }
-                            }
+                    ForEach(threads, id: \.root.id) { thread in
+                        commentRow(thread.root, isReply: false)
+                        ForEach(thread.replies) { reply in
+                            commentRow(reply, isReply: true)
                         }
                     }
                 }
@@ -287,9 +275,23 @@ struct CommentsView: View {
             .navigationTitle("Comments")
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                if let replyingTo {
+                    HStack {
+                        Text("Replying to ") + Text("@\(model.handle(for: replyingTo.userId))").bold().foregroundColor(.brown)
+                        Spacer()
+                        Button {
+                            self.replyingTo = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.subheadline)
+                }
                 HStack {
-                    TextField("Add a comment…", text: $draft, axis: .vertical)
+                    TextField(replyingTo == nil ? "Add a comment…" : "Write a reply…", text: $draft, axis: .vertical)
                         .lineLimit(1...4)
+                        .focused($inputFocused)
                         .padding(10)
                         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 18))
                     Button {
@@ -303,10 +305,67 @@ struct CommentsView: View {
                     }
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending)
                 }
+                }
                 .padding()
                 .background(.bar)
             }
             .task { await load() }
+        }
+    }
+
+    /// Top-level comments, each with its replies underneath (replies to replies stay in the same thread).
+    private var threads: [(root: Comment, replies: [Comment])] {
+        let byId = Dictionary(uniqueKeysWithValues: comments.map { ($0.id, $0) })
+        func root(of c: Comment) -> Comment {
+            var current = c
+            var hops = 0
+            while let parentId = current.replyToCommentId, let parent = byId[parentId], hops < 20 {
+                current = parent
+                hops += 1
+            }
+            return current
+        }
+        var replies: [UUID: [Comment]] = [:]
+        var roots: [Comment] = []
+        for c in comments {
+            let r = root(of: c)
+            if r.id == c.id { roots.append(c) } else { replies[r.id, default: []].append(c) }
+        }
+        return roots.map { ($0, replies[$0.id, default: []]) }
+    }
+
+    private func commentRow(_ comment: Comment, isReply: Bool) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Avatar(profile: model.profile(for: comment.userId), size: isReply ? 24 : 28)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(model.username(for: comment.userId)).font(.subheadline.bold())
+                    Text(comment.createdAt.formatted(.relative(presentation: .named)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                // Replies start with the @tag of who they're answering, e.g. "@malcolmpoos: good poo"
+                if let to = comment.replyToUserId {
+                    (Text("@\(model.handle(for: to)): ").bold().foregroundColor(.brown) + Text(comment.body))
+                } else {
+                    Text(comment.body)
+                }
+                Button("Reply") {
+                    replyingTo = comment
+                    inputFocused = true
+                }
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.leading, isReply ? 34 : 0)
+        .swipeActions {
+            if comment.userId == model.userId || post.userId == model.userId {
+                Button("Delete", role: .destructive) {
+                    Task { await delete(comment) }
+                }
+            }
         }
     }
 
@@ -315,7 +374,8 @@ struct CommentsView: View {
             comments = try await SocialService.fetchComments(postId: post.id)
             model.commentCounts[post.id] = comments.count
             // Make sure we know the usernames of everyone who commented.
-            let missing = Set(comments.map(\.userId)).filter { model.profile(for: $0) == nil }
+            let missing = Set(comments.map(\.userId) + comments.compactMap(\.replyToUserId))
+                .filter { model.profile(for: $0) == nil }
             if !missing.isEmpty,
                let found = try? await ProfileService.fetchProfiles(ids: Array(missing)) {
                 model.profiles.merge(found) { $1 }
@@ -331,8 +391,9 @@ struct CommentsView: View {
         isSending = true
         defer { isSending = false }
         do {
-            try await SocialService.addComment(String(body.prefix(500)), to: post.id)
+            try await SocialService.addComment(String(body.prefix(500)), to: post.id, replyTo: replyingTo)
             draft = ""
+            replyingTo = nil
             await load()
         } catch {
             errorMessage = error.localizedDescription

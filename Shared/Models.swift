@@ -150,12 +150,18 @@ struct Comment: Codable, Identifiable, Hashable {
     let userId: UUID
     let body: String
     let createdAt: Date
+    /// Set when this comment is a reply to another comment.
+    let replyToCommentId: UUID?
+    /// Who it's replying to (filled in by the database from the comment being replied to).
+    let replyToUserId: UUID?
 
     enum CodingKeys: String, CodingKey {
         case id, body
         case postId = "post_id"
         case userId = "user_id"
         case createdAt = "created_at"
+        case replyToCommentId = "reply_to_comment_id"
+        case replyToUserId = "reply_to_user_id"
     }
 }
 
